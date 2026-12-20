@@ -1,54 +1,97 @@
 {
-  "updated": "2026-12-06",
+  "updated": "2026-12-20",
   "about": "Genomgång av gratismodellerna på OpenRouter för Tentquiz. Uppdateras varannan söndag. good = vad modellen duger till (quiz = frågor och provtentor, grade = rättning, räkneuppgifter och essäer, img = läsa bilder). best = där den är förstahandsvalet. note = kort omdöme som visas i appen.",
   "models": {
+    "z-ai/glm-5.3:free": {
+      "good": [
+        "quiz",
+        "grade"
+      ],
+      "best": [
+        "grade"
+      ],
+      "note": "Den starkaste gratismodellen just nu i oberoende tester och bäst på att rätta svåra uppgifter och essäer. Den är långsam, ser inte bilder och är främst gjord för engelska och kinesiska."
+    },
     "nvidia/nemotron-3.5-super-vl:free": {
-      "good": ["quiz", "grade", "img"],
-      "best": ["grade", "img"],
-      "note": "Den starkaste gratismodellen just nu i oberoende tester. Läser mycket material, ser bilder och skannade sidor, tänker igenom svaren och är mycket snabb. Svenska och finska är inte dess starkaste språk."
+      "good": [
+        "quiz",
+        "grade",
+        "img"
+      ],
+      "best": [
+        "img"
+      ],
+      "note": "Den bästa gratismodellen för bilder och skannade sidor. Läser mycket material, tänker igenom svaren och är mycket snabb, men svenska och finska är inte dess starkaste språk."
     },
     "google/gemma-4-31b-it:free": {
-      "good": ["quiz", "grade", "img"],
-      "best": ["quiz"],
-      "note": "Skriver bra på många europeiska språk, särskilt finska, och ser bilder. Bra för frågor och provtentor på svenska och finska, men lite svagare än Nemotron 3.5 Super på svår rättning."
+      "good": [
+        "quiz",
+        "grade",
+        "img"
+      ],
+      "best": [
+        "quiz"
+      ],
+      "note": "Skriver bra på många europeiska språk, särskilt finska, och ser bilder. Bra för frågor och provtentor på svenska och finska, men svagare än GLM 5.3 på svår rättning."
+    },
+    "~z-ai/glm-latest:free": {
+      "good": [
+        "quiz",
+        "grade"
+      ],
+      "best": [],
+      "note": "Pekar alltid på den nyaste GLM-modellen från Z.ai. Stark på rättning men långsam, ser inte bilder och är främst gjord för engelska och kinesiska."
     },
     "nvidia/nemotron-3-ultra-550b-a55b:free": {
-      "good": ["quiz", "grade"],
+      "good": [
+        "quiz",
+        "grade"
+      ],
       "best": [],
       "note": "Stor modell som tänker noga och sällan hittar på fakta. Ser inte bilder, och svenska och finska hör inte till de språk den är gjord för."
     },
-    "baidu/ernie-5.5-flash-preview:free": {
-      "good": ["quiz", "grade"],
+    "prime-intellect/intellect-4:free": {
+      "good": [
+        "quiz",
+        "grade"
+      ],
       "best": [],
-      "note": "Ny modell som läser mycket material och tänker igenom svaren. Ser inte bilder, är långsam att komma igång och hittar oftare på fakta än de bästa."
+      "note": "Helt ny modell som läser mycket material och tänker igenom svaren. Den är mest gjord för långa automatiska uppgifter, ser inte bilder och är ännu inte testad av oberoende."
     },
     "google/gemma-4-26b-a4b-it:free": {
-      "good": ["quiz", "img"],
+      "good": [
+        "quiz",
+        "img"
+      ],
       "best": [],
       "note": "Mindre och snabbare syskon till Gemma 4 31B. Bra på språk och ser bilder, men svagare på rättning av svåra uppgifter."
     },
     "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": {
-      "good": ["quiz", "img"],
+      "good": [
+        "quiz",
+        "img"
+      ],
       "best": [],
       "note": "Liten och snabb modell som ser bilder. Duger för enkla övningsfrågor och för att läsa bilder, men är svagare på rättning."
     },
     "nvidia/nemotron-3.5-lightning:free": {
-      "good": ["quiz"],
+      "good": [
+        "quiz"
+      ],
       "best": [],
       "note": "Mycket snabb och läser mycket material, men är en liten modell. Duger för enkla övningsfrågor, inte för rättning, och ser inte bilder."
     },
-    "particle-ai/particle-1:free": {
-      "good": ["quiz"],
-      "best": [],
-      "note": "Gjord för programmering. Fungerar för övningsfrågor men är inte byggd för tentor och rättning."
-    },
     "recursive/flint-v1.1:free": {
-      "good": ["quiz"],
+      "good": [
+        "quiz"
+      ],
       "best": [],
       "note": "Liten modell gjord för kod. Fungerar för enkla övningsfrågor men är svag på rättning och ser inte bilder."
     },
     "~recursive/flint-latest:free": {
-      "good": ["quiz"],
+      "good": [
+        "quiz"
+      ],
       "best": [],
       "note": "Pekar alltid på den nyaste Flint-modellen, just nu samma som Flint 1.1. Liten modell gjord för kod som bara duger för enkla övningsfrågor."
     },
@@ -58,6 +101,11 @@
       "note": "Mycket liten modell gjord för enkla automatiska uppgifter. För svag för tentafrågor och rättning."
     },
     "scaledown/toolcall:free": {
+      "good": [],
+      "best": [],
+      "note": "Ingen vanlig chattmodell. Den svarar bara med tekniska kommandon och fungerar inte i Tentquiz."
+    },
+    "scaledown/toolcall-fast:free": {
       "good": [],
       "best": [],
       "note": "Ingen vanlig chattmodell. Den svarar bara med tekniska kommandon och fungerar inte i Tentquiz."
