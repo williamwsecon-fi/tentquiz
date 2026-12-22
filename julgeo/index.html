@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Julgeo</title>
+<meta name="theme-color" content="#123d2f">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📍</text></svg>">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap">
+<style>
+:root{
+  --pine:#123d2f; --pine2:#1b5642; --cream:#f8f3e8; --paper:#fffdf8; --ink:#1d2421; --muted:#5f6b65;
+  --red:#c42032; --red2:#a3172a; --gold:#d9a43f; --line:#e4dccb; --ok:#2f7d4f;
+  --display:"Fraunces", Georgia, serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0 0 .4em}
+button,input,select{font:inherit}
+.btn{appearance:none;border:0;border-radius:12px;padding:13px 18px;background:var(--red);color:#fff;font-weight:700;cursor:pointer;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn:hover{background:var(--red2)}
+.btn:disabled{background:#c9bfb0;cursor:default}
+.btn.ghost{background:transparent;color:var(--pine);border:2px solid var(--pine)}
+.btn.ghost:hover{background:rgba(18,61,47,.07)}
+.btn.small{min-height:36px;padding:7px 12px;font-size:.9rem;border-radius:10px}
+.btn.block{width:100%}
+.link{background:none;border:0;padding:0;color:var(--pine);text-decoration:underline;cursor:pointer}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+input[type=text],select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff;color:var(--ink);min-height:46px}
+input[type=text]:focus,select:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+label.f{display:block;font-weight:600;font-size:.92rem;margin:0 0 12px}
+label.f > input,label.f > select{margin-top:5px}
+
+/* sidor som scrollar (start, admin) */
+.page{max-width:720px;margin:0 auto;padding:0 16px 48px}
+.hero{background:var(--pine);color:var(--cream);padding:34px 16px 30px;text-align:center;position:relative;overflow:hidden}
+.hero h1{font-size:clamp(2.2rem,9vw,3.4rem);font-weight:800;margin:0}
+.hero p{margin:.4em auto 0;max-width:30em;opacity:.9}
+.hero .flakes{position:absolute;inset:0;pointer-events:none;opacity:.35;background-image:radial-gradient(circle,#fff 1.2px,transparent 1.6px),radial-gradient(circle,#fff 1px,transparent 1.4px);background-size:46px 46px,29px 29px;background-position:0 0,13px 17px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row > *{flex:0 0 auto}
+.grow{flex:1 1 0 !important;min-width:0}
+[hidden]{display:none !important}
+.steps{margin:0;padding-left:1.2em}
+.steps li{margin:.3em 0}
+
+/* admin */
+#amap{height:52vh;min-height:300px;border-radius:14px;border:1px solid var(--line);margin-top:10px}
+.places{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.place{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;display:grid;grid-template-columns:34px 1fr auto;gap:6px 10px;align-items:center}
+.place.sel{border-color:var(--gold);box-shadow:0 0 0 2px rgba(217,164,63,.35)}
+.num{width:30px;height:30px;border-radius:50%;background:var(--pine);color:#fff;font-weight:800;display:grid;place-items:center;font-size:.95rem}
+.place .acts{display:flex;gap:4px}
+.icon{appearance:none;border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:34px;cursor:pointer;color:var(--ink);font-size:1rem;line-height:1}
+.icon:disabled{opacity:.35;cursor:default}
+.place .full{grid-column:2 / 4}
+.place input[type=text]{min-height:40px;padding:8px 10px}
+.coord.bad{border-color:var(--red)}
+.err{color:var(--red);font-size:.88rem;margin:6px 0 0}
+.okmsg{color:var(--ok);font-size:.88rem;margin:6px 0 0}
+.share{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.share .url{font-family:ui-monospace,Menlo,monospace;font-size:.78rem;word-break:break-all;background:var(--cream);border-radius:10px;padding:10px;max-height:5.5em;overflow:auto}
+.qr{background:#fff;border-radius:12px;padding:10px;align-self:center;max-width:300px;width:100%}
+.qr svg{width:100%;height:auto;display:block}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;margin-top:5px}
+.seg button{flex:1;border:0;background:#fff;padding:10px 6px;cursor:pointer;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--pine);color:#fff}
+
+/* spel: helskärm */
+body.play{height:100dvh;overflow:hidden}
+.game{height:100dvh;display:flex;flex-direction:column}
+.bar{background:var(--pine);color:var(--cream);padding:calc(8px + env(safe-area-inset-top)) 14px 8px;display:flex;align-items:center;gap:10px}
+.bar .t{font-family:var(--display);font-weight:800;font-size:1.15rem;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{background:rgba(255,255,255,.14);border-radius:999px;padding:4px 10px;font-weight:700;font-size:.88rem;white-space:nowrap}
+.pill.timer{background:var(--gold);color:#2a1d05}
+.pill.timer.low{background:var(--red);color:#fff}
+#gmap{flex:1 1 auto;min-height:0}
+.sheet{background:var(--paper);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+.sheet .hint{margin:0 0 10px;font-size:.95rem}
+.res{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px}
+.res .pts{font-family:var(--display);font-weight:800;font-size:2rem;color:var(--pine)}
+.meter{height:8px;border-radius:99px;background:#ece4d3;overflow:hidden;margin:4px 0 12px}
+.meter > i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--red))}
+.endwrap{flex:1 1 auto;overflow:auto}
+.big{font-family:var(--display);font-weight:800;font-size:clamp(3rem,16vw,5rem);line-height:1;color:var(--pine);margin:.1em 0}
+.rounds{list-style:none;margin:0;padding:0}
+.rounds li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.rounds li:last-child{border:0}
+#emap{height:260px;border-radius:14px;border:1px solid var(--line)}
+
+/* kartnålar */
+.pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);display:grid;place-items:center}
+.pin span{transform:rotate(45deg);color:#fff;font-weight:800;font-size:.78rem;font-family:system-ui,sans-serif}
+.pin.guess{background:var(--red)}
+.pin.true{background:var(--pine)}
+.pin.admin{background:var(--pine)}
+.pin.admin.sel{background:var(--gold)}
+.star{font-size:30px;line-height:30px;text-align:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.leaflet-container{font:inherit;background:#dfe6dd}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:.92rem;z-index:2000;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+"use strict";
+// Julgeo: GeoGuessr för hemorten. Admin lägger in 5–10 platser, spelet delas som en länk
+// där platserna ligger (lätt kodade) i adressen. Ingen server behövs.
+const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
+const NOMINATIM = "https://nominatim.openstreetmap.org/search";
+const MIN_PLACES = 5, MAX_PLACES = 10, MAX_PTS = 5000;
+const DIFF = {latt:{label:"Lätt", k:1.8}, normal:{label:"Normal", k:1}, svar:{label:"Svår", k:0.55}};
+const TIMERS = [0, 30, 60, 90, 120];
+const app = document.getElementById("app");
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(_) { return null; } },
+  set(k, v){ try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch(_) {} }
+};
+function toast(msg){ const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2400); }
+function loadScript(src){ return new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+
+// ---------- kodning av spelet i länken
+// Platserna kodas så att svaren inte syns direkt i adressen (det är inget riktigt skydd, bara mot fusk av misstag)
+const KEY = new TextEncoder().encode("julgeo-hemorten");
+function encodeGame(g){
+  const arr = [1, g.n, Math.round(g.s), g.t, g.p.map(p => [Math.round(p.lat * 1e5), Math.round(p.lng * 1e5), p.label || ""])];
+  const b = new TextEncoder().encode(JSON.stringify(arr));
+  let bin = ""; b.forEach((x, i) => bin += String.fromCharCode(x ^ KEY[i % KEY.length]));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decodeGame(code){
+  try {
+    const bin = atob(code.replace(/-/g, "+").replace(/_/g, "/"));
+    const b = Uint8Array.from(bin, (c, i) => c.charCodeAt(0) ^ KEY[i % KEY.length]);
+    const a = JSON.parse(new TextDecoder().decode(b));
+    if (!Array.isArray(a) || a[0] !== 1 || !Array.isArray(a[4]) || !a[4].length) return null;
+    return {n:String(a[1] || "Julgeo"), s:Number(a[2]) || 1500, t:Number(a[3]) || 0, p:a[4].map(x => ({lat:x[0] / 1e5, lng:x[1] / 1e5, label:String(x[2] || "")}))};
+  } catch(_) { return null; }
+}
+const hashStr = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+const baseUrl = () => location.origin + location.pathname;
+
+// ---------- avstånd och poäng
+function dist(a, b){
+  const R = 6371000, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+// Som i GeoGuessr: fullt inom ~15 m, sedan sjunker poängen ju längre bort gissningen är. s anpassas efter hur utspridda platserna är.
+const points = (d, s) => Math.round(MAX_PTS * Math.exp(-Math.max(0, d - 15) / s));
+function autoScale(places, diff){
+  let diag = 1500;
+  if (places.length > 1) {
+    const lats = places.map(p => p.lat), lngs = places.map(p => p.lng);
+    diag = dist({lat:Math.min(...lats), lng:Math.min(...lngs)}, {lat:Math.max(...lats), lng:Math.max(...lngs)});
+  }
+  return Math.min(50000, Math.max(400, diag * 0.35)) * DIFF[diff].k;
+}
+const fmtDist = d => d < 1000 ? Math.round(d) + " m" : (d / 1000).toLocaleString("sv-FI", {maximumFractionDigits:d < 10000 ? 1 : 0}) + " km";
+const fmtPts = n => n.toLocaleString("sv-FI");
+// Läser koordinater i de format man brukar klistra in: "63.54, 22.51", "63,54 22,51", Google Maps-länkar och grader/minuter/sekunder
+function parseCoord(s){
+  s = String(s || "").trim(); if (!s) return null;
+  let m = s.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || s.match(/[?&](?:q|ll|query)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i);
+  let lat, lng;
+  if (m) { lat = +m[1]; lng = +m[2]; }
+  else if (/°/.test(s)) {
+    const re = /(\d+(?:[.,]\d+)?)\s*°\s*(?:(\d+(?:[.,]\d+)?)\s*['′’]\s*)?(?:(\d+(?:[.,]\d+)?)\s*(?:"|″|''|”)\s*)?([NSEWÖVnsewöv])?/g, vals = [];
+    let x; while ((x = re.exec(s))) { const n = v => v ? parseFloat(v.replace(",", ".")) : 0; let v = n(x[1]) + n(x[2]) / 60 + n(x[3]) / 3600; if (/[SWVsvw]/.test(x[4] || "")) v = -v; vals.push(v); }
+    if (vals.length !== 2) return null; [lat, lng] = vals;
+  } else {
+    if (!s.includes(".")) s = s.replace(/(\d),(\d)/g, "$1.$2");
+    const nums = s.match(/-?\d+(?:\.\d+)?/g);
+    if (!nums || nums.length !== 2) return null;
+    lat = +nums[0]; lng = +nums[1];
+  }
+  if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return {lat, lng};
+}
+const fmtCoord = p => p.lat.toFixed(5) + ", " + p.lng.toFixed(5);
+
+// ---------- karta
+let maps = [];
+function clearMaps(){ maps.forEach(m => { try { m.stop(); m.off(); m.remove(); } catch(_) {} }); maps = []; }
+function makeMap(el, opts = {}){
+  const m = L.map(el, Object.assign({zoomControl:true, attributionControl:true, worldCopyJump:true}, opts));
+  const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'});
+  const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {maxZoom:19, attribution:"Bilder &copy; Esri"});
+  osm.addTo(m);
+  L.control.layers({"Karta":osm, "Satellit":sat}, null, {position:"topright"}).addTo(m);
+  maps.push(m);
+  return m;
+}
+const pinIcon = (cls, txt = "") => L.divIcon({className:"", html:`<div class="pin ${cls}"><span>${esc(txt)}</span></div>`, iconSize:[26, 26], iconAnchor:[13, 30]});
+const starIcon = () => L.divIcon({className:"", html:'<div class="star">⭐</div>', iconSize:[30, 30], iconAnchor:[15, 15]});
+const boundsOf = pts => L.latLngBounds(pts.map(p => [p.lat, p.lng]));
+
+// ---------- startsida
+function renderHome(){
+  document.body.className = ""; clearMaps();
+  const draft = ls.get("jg.draft");
+  app.innerHTML = `
+  <div class="hero"><div class="flakes"></div><h1>Julgeo</h1><p>Hur bra känner ni er hemort? Se bilden, sätt nålen på kartan – ju närmare, desto fler poäng.</p></div>
+  <div class="page">
+    <div class="card">
+      <h2>Så här fungerar det</h2>
+      <ol class="steps">
+        <li>Spelledaren skapar ett spel och lägger in 5–10 platser på kartan.</li>
+        <li>Appen ger en länk och en QR-kod. Alla öppnar den på sin mobil.</li>
+        <li>Visa bild 1 på storskärmen. Alla trycker på kartan där de tror att bilden är tagen och trycker <b>Gissa</b>.</li>
+        <li>Upp till ${fmtPts(MAX_PTS)} poäng per plats. Vinnaren är den med flest poäng i slutet.</li>
+      </ol>
+    </div>
+    <div class="row">
+      <button class="btn grow" id="create">${draft && draft.p && draft.p.length ? "Fortsätt med spelet" : "Skapa ett spel"}</button>
+    </div>
+    <p class="muted small" style="margin-top:18px">Har du fått en spellänk? Öppna den så kommer du direkt till spelet.</p>
+  </div>`;
+  $("create").onclick = () => { location.hash = "admin"; };
+}
+
+// ---------- admin
+let A = null, aMap = null, aMarkers = [];
+function draft(){ return A || (A = Object.assign({n:"Julgeo", diff:"normal", t:0, p:[], sel:-1}, ls.get("jg.draft") || {})); }
+function saveDraft(){ const d = draft(); ls.set("jg.draft", {n:d.n, diff:d.diff, t:d.t, p:d.p}); }
+function renderAdmin(){
+  document.body.className = ""; clearMaps();
+  const d = draft();
+  app.innerHTML = `
+  <div class="hero" style="padding:22px 16px 20px"><div class="flakes"></div><h1 style="font-size:2.1rem">Skapa spelet</h1><p>Lägg in ${MIN_PLACES}–${MAX_PLACES} platser i den ordning bilderna visas.</p></div>
+  <div class="page">
+    <div class="card">
+      <h2>Platser <span class="muted small" id="count"></span></h2>
+      <div class="row"><input type="text" class="grow" id="search" placeholder="Sök ort eller adress, t.ex. er hemort" ><button class="btn small ghost" id="dosearch">Sök</button></div>
+      <div id="amap"></div>
+      <p class="muted small" style="margin:8px 0 12px">Tryck på kartan för att lägga till en plats. Dra en nål för att flytta den. Du kan också klistra in koordinater, t.ex. från Google Maps.</p>
+      <ol class="places" id="plist"></ol>
+      <div class="row" style="margin-top:12px"><input type="text" class="grow" id="newcoord" placeholder="Klistra in koordinater, t.ex. 63.5408, 22.5123" ><button class="btn small ghost" id="addcoord">Lägg till</button></div>
+      <p class="err" id="adderr" hidden></p>
+    </div>
+    <div class="card">
+      <h2>Inställningar</h2>
+      <label class="f">Spelets namn<input type="text" id="gname" maxlength="40" value="${esc(d.n)}"></label>
+      <div class="row" style="align-items:flex-start">
+        <div class="grow" style="min-width:200px"><b class="small">Svårighet</b>
+          <div class="seg" id="diff">${Object.entries(DIFF).map(([k, v]) => `<button data-d="${k}" class="${d.diff === k ? "on" : ""}">${v.label}</button>`).join("")}</div>
+          <p class="muted small" style="margin:6px 0 0" id="diffinfo"></p>
+        </div>
+        <label class="f grow" style="min-width:150px;margin:0">Tid per plats<select id="timer">${TIMERS.map(t => `<option value="${t}"${d.t === t ? " selected" : ""}>${t ? (t < 120 ? t + " sekunder" : t / 60 + " minuter") : "Ingen tidsgräns"}</option>`).join("")}</select></label>
+      </div>
+    </div>
+    <div class="card" id="sharecard"></div>
+    <p class="small"><button class="link muted" id="clear">Börja om från tomt</button> · <button class="link muted" id="importbtn">Redigera ett spel från en länk</button></p>
+    <div id="importbox" hidden class="row"><input type="text" class="grow" id="importurl" placeholder="Klistra in spellänken"><button class="btn small ghost" id="doimport">Öppna</button></div>
+  </div>`;
+  aMap = makeMap($("amap"));
+  if (d.p.length) aMap.fitBounds(boundsOf(d.p).pad(0.25), {maxZoom:15}); else aMap.setView([64.5, 26], 5);
+  aMap.on("click", e => addPlace(e.latlng.lat, e.latlng.lng));
+  $("gname").oninput = e => { d.n = e.target.value; saveDraft(); renderShare(); };
+  $("diff").onclick = e => { const b = e.target.closest("button"); if (!b) return; d.diff = b.dataset.d; saveDraft(); $("diff").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); renderShare(); };
+  $("timer").onchange = e => { d.t = +e.target.value; saveDraft(); renderShare(); };
+  const doSearch = async () => {
+    const q = $("search").value.trim(); if (!q) return;
+    try {
+      const r = await fetch(NOMINATIM + "?" + new URLSearchParams({format:"json", q, limit:"1", "accept-language":"sv"}));
+      const j = await r.json();
+      if (!j.length) return toast("Hittade inget med det namnet.");
+      const b = j[0].boundingbox;
+      aMap.fitBounds([[+b[0], +b[2]], [+b[1], +b[3]]], {maxZoom:15});
+    } catch(_) { toast("Sökningen fungerade inte just nu. Zooma in på kartan själv."); }
+  };
+  $("dosearch").onclick = doSearch;
+  $("search").onkeydown = e => { if (e.key === "Enter") doSearch(); };
+  const addTyped = () => {
+    const c = parseCoord($("newcoord").value);
+    $("adderr").hidden = !!c;
+    if (!c) { $("adderr").textContent = "Koordinaterna gick inte att läsa. Skriv till exempel 63.5408, 22.5123."; return; }
+    if (addPlace(c.lat, c.lng)) { $("newcoord").value = ""; aMap.setView([c.lat, c.lng], Math.max(aMap.getZoom(), 14)); }
+  };
+  $("addcoord").onclick = addTyped;
+  $("newcoord").onkeydown = e => { if (e.key === "Enter") addTyped(); };
+  $("clear").onclick = () => { if (!d.p.length || confirm("Ta bort alla platser och börja om?")) { A = null; ls.set("jg.draft", null); renderAdmin(); } };
+  $("importbtn").onclick = () => { $("importbox").hidden = false; $("importurl").focus(); };
+  $("doimport").onclick = () => {
+    const v = $("importurl").value.trim(), code = (v.match(/#s=([A-Za-z0-9_-]+)/) || [])[1] || v;
+    const g = decodeGame(code);
+    if (!g) return toast("Länken gick inte att läsa.");
+    const diff = Object.keys(DIFF).sort((a, b) => Math.abs(autoScale(g.p, a) - g.s) - Math.abs(autoScale(g.p, b) - g.s))[0];
+    A = {n:g.n, diff, t:TIMERS.includes(g.t) ? g.t : 0, p:g.p, sel:-1}; saveDraft(); renderAdmin();
+  };
+  drawPlaces();
+}
+function addPlace(lat, lng){
+  const d = draft();
+  if (d.p.length >= MAX_PLACES) { toast(`Högst ${MAX_PLACES} platser. Ta bort en först.`); return false; }
+  d.p.push({lat, lng, label:""}); d.sel = d.p.length - 1; saveDraft(); drawPlaces();
+  return true;
+}
+function drawPlaces(){
+  const d = draft();
+  aMarkers.forEach(m => m.remove()); aMarkers = [];
+  d.p.forEach((p, i) => {
+    const m = L.marker([p.lat, p.lng], {draggable:true, icon:pinIcon("admin" + (i === d.sel ? " sel" : ""), i + 1)}).addTo(aMap);
+    m.on("dragend", () => { const ll = m.getLatLng(); p.lat = ll.lat; p.lng = ll.lng; d.sel = i; saveDraft(); drawPlaces(); });
+    m.on("click", () => { d.sel = i; drawPlaces(); });
+    aMarkers.push(m);
+  });
+  $("count").textContent = `(${d.p.length} av ${MAX_PLACES})`;
+  $("plist").innerHTML = d.p.length ? d.p.map((p, i) => `
+    <li class="place${i === d.sel ? " sel" : ""}" data-i="${i}">
+      <span class="num">${i + 1}</span>
+      <input type="text" data-label="${i}" maxlength="60" placeholder="Vad är det? (visas efter gissningen)" value="${esc(p.label)}">
+      <span class="acts"><button class="icon" data-up="${i}" title="Flytta upp" aria-label="Flytta upp"${i === 0 ? " disabled" : ""}>↑</button><button class="icon" data-down="${i}" title="Flytta ned" aria-label="Flytta ned"${i === d.p.length - 1 ? " disabled" : ""}>↓</button><button class="icon" data-del="${i}" title="Ta bort" aria-label="Ta bort">✕</button></span>
+      <input type="text" class="full coord" data-coord="${i}" inputmode="decimal" value="${fmtCoord(p)}" aria-label="Koordinater för plats ${i + 1}">
+    </li>`).join("") : `<li class="muted small">Inga platser än.</li>`;
+  const list = $("plist");
+  list.querySelectorAll("[data-label]").forEach(el => { el.oninput = () => { d.p[+el.dataset.label].label = el.value; saveDraft(); }; el.onfocus = () => select(+el.dataset.label); });
+  list.querySelectorAll("[data-coord]").forEach(el => {
+    el.onfocus = () => select(+el.dataset.coord);
+    el.onchange = () => { const c = parseCoord(el.value), i = +el.dataset.coord; el.classList.toggle("bad", !c); if (!c) return; Object.assign(d.p[i], c); saveDraft(); drawPlaces(); aMap.setView([c.lat, c.lng], Math.max(aMap.getZoom(), 14)); };
+  });
+  const move = (i, j) => { const x = d.p.splice(i, 1)[0]; d.p.splice(j, 0, x); d.sel = j; saveDraft(); drawPlaces(); };
+  list.querySelectorAll("[data-up]").forEach(b => b.onclick = () => move(+b.dataset.up, +b.dataset.up - 1));
+  list.querySelectorAll("[data-down]").forEach(b => b.onclick = () => move(+b.dataset.down, +b.dataset.down + 1));
+  list.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { d.p.splice(+b.dataset.del, 1); d.sel = -1; saveDraft(); drawPlaces(); });
+  renderShare();
+}
+function select(i){
+  const d = draft(); if (d.sel === i) return;
+  d.sel = i;
+  aMarkers.forEach((m, k) => m.setIcon(pinIcon("admin" + (k === i ? " sel" : ""), k + 1)));
+  document.querySelectorAll(".place").forEach(li => li.classList.toggle("sel", +li.dataset.i === i));
+  const p = d.p[i]; if (p && !aMap.getBounds().contains([p.lat, p.lng])) aMap.panTo([p.lat, p.lng]);
+}
+function currentGame(){ const d = draft(); return {n:(d.n || "").trim() || "Julgeo", s:autoScale(d.p, d.diff), t:d.t, p:d.p}; }
+let qrTimer = null;
+function renderShare(){
+  const d = draft(), box = $("sharecard"); if (!box) return;
+  const g = currentGame();
+  const half = Math.round(g.s * Math.LN2 + 15);
+  $("diffinfo").textContent = d.p.length > 1 ? `Halva poängen om man gissar ${fmtDist(half)} fel.` : "";
+  if (d.p.length < MIN_PLACES) {
+    box.innerHTML = `<h2>Länk till spelet</h2><p class="muted">Lägg till ${MIN_PLACES - d.p.length} ${MIN_PLACES - d.p.length === 1 ? "plats" : "platser"} till, så skapas länken här.</p>`;
+    return;
+  }
+  const url = baseUrl() + "#s=" + encodeGame(g);
+  box.innerHTML = `<h2>Länk till spelet</h2>
+    <div class="share">
+      <p class="muted small" style="margin:0">Skicka länken eller visa QR-koden på storskärmen. Ändrar du platserna blir det en ny länk.</p>
+      <div class="url" id="url">${esc(url)}</div>
+      <div class="row"><button class="btn grow" id="copy">Kopiera länken</button>${navigator.share ? `<button class="btn ghost" id="shareit">Dela</button>` : ""}<a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener">Testa spelet</a></div>
+      <div class="qr" id="qr" aria-label="QR-kod till spelet"></div>
+      <button class="link small" id="fullqr" style="align-self:center">Visa QR-koden i helskärm</button>
+    </div>`;
+  $("copy").onclick = async () => { try { await navigator.clipboard.writeText(url); toast("Länken är kopierad."); } catch(_) { const r = document.createRange(); r.selectNodeContents($("url")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Markerad – kopiera med Ctrl+C."); } };
+  if ($("shareit")) $("shareit").onclick = () => navigator.share({title:g.n, text:"Spela " + g.n + "!", url}).catch(() => {});
+  $("fullqr").onclick = () => showQrFull(url, g.n);
+  clearTimeout(qrTimer);
+  qrTimer = setTimeout(() => drawQr($("qr"), url), 150);
+}
+async function drawQr(el, url){
+  if (!el) return;
+  try {
+    await loadScript(QR_LIB);
+    const q = window.qrcode(0, "L"); q.addData(url); q.make();
+    el.innerHTML = q.createSvgTag({cellSize:4, margin:3, scalable:true});
+  } catch(_) { el.innerHTML = '<p class="muted small" style="margin:0;text-align:center">QR-koden kunde inte skapas. Använd länken.</p>'; }
+}
+function showQrFull(url, name){
+  const o = document.createElement("div");
+  o.style.cssText = "position:fixed;inset:0;background:var(--pine);z-index:3000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px;color:var(--cream);text-align:center";
+  o.innerHTML = `<h1 style="font-size:clamp(2rem,6vw,3.4rem);margin:0">${esc(name)}</h1><p style="margin:0;font-size:1.2rem">Skanna med mobilen för att spela</p><div class="qr" style="max-width:min(78vh,90vw)"></div><button class="btn ghost" style="color:var(--cream);border-color:var(--cream)">Stäng</button>`;
+  document.body.appendChild(o);
+  drawQr(o.querySelector(".qr"), url);
+  o.querySelector("button").onclick = () => o.remove();
+}
+
+// ---------- spelet
+let G = null;   // {code, g, key, st}
+function stKey(code){ return "jg.play." + hashStr(code); }
+function saveSt(){ ls.set(G.key, G.st); }
+function startPlay(code){
+  const g = decodeGame(code);
+  if (!g) { renderBroken(); return; }
+  const key = stKey(code);
+  G = {code, g, key, st:ls.get(key) || {name:"", phase:"intro", i:0, guesses:[]}};
+  renderPlay();
+}
+function renderBroken(){
+  document.body.className = ""; clearMaps();
+  app.innerHTML = `<div class="hero"><div class="flakes"></div><h1>Julgeo</h1></div><div class="page"><div class="card"><h2>Länken fungerar inte</h2><p>Spellänken verkar ha blivit avklippt. Be spelledaren skicka den igen, eller skanna QR-koden.</p></div></div>`;
+}
+const total = () => G.st.guesses.reduce((s, x) => s + x.pts, 0);
+let tick = null, guessMarker = null, pending = null;
+function stopTick(){ clearInterval(tick); tick = null; }
+function renderPlay(){
+  stopTick(); clearMaps();
+  const {g, st} = G;
+  if (st.phase === "intro") return renderIntro();
+  if (st.phase === "done") return renderEnd();
+  document.body.className = "play";
+  const p = g.p[st.i], n = g.p.length;
+  app.innerHTML = `<div class="game">
+    <div class="bar"><span class="t">${esc(g.n)}</span><span class="pill">Plats ${st.i + 1}/${n}</span>${st.phase === "guess" && g.t ? `<span class="pill timer" id="timer"></span>` : ""}<span class="pill" title="Dina poäng">${fmtPts(total())} p</span></div>
+    <div id="gmap"></div>
+    <div class="sheet" id="sheet"></div>
+  </div>`;
+  const map = makeMap($("gmap"), {zoomControl:false});
+  L.control.zoom({position:"bottomright"}).addTo(map);
+  const area = boundsOf(g.p).pad(g.p.length > 1 ? 0.6 : 0);
+  if (g.p.length > 1) map.fitBounds(area, {animate:false}); else map.setView([g.p[0].lat, g.p[0].lng], 13, {animate:false});
+  setTimeout(() => { if (maps.includes(map)) map.invalidateSize(); }, 50);
+  if (st.phase === "guess") {
+    pending = null; guessMarker = null;
+    $("sheet").innerHTML = `<p class="hint">Titta på <b>bild ${st.i + 1}</b> på storskärmen och tryck på kartan där du tror att den är tagen.</p><button class="btn block" id="guess" disabled>Sätt ut en nål först</button>`;
+    map.on("click", e => {
+      pending = {lat:e.latlng.lat, lng:e.latlng.lng};
+      if (guessMarker) guessMarker.setLatLng(e.latlng); else guessMarker = L.marker(e.latlng, {icon:pinIcon("guess")}).addTo(map);
+      const b = $("guess"); b.disabled = false; b.textContent = "Gissa";
+    });
+    $("guess").onclick = () => submitGuess(pending);
+    if (g.t) {
+      if (!st.deadline || st.deadlineFor !== st.i) { st.deadline = Date.now() + g.t * 1000; st.deadlineFor = st.i; saveSt(); }
+      const upd = () => {
+        const left = Math.max(0, Math.ceil((st.deadline - Date.now()) / 1000)), el = $("timer");
+        if (el) { el.textContent = left >= 60 ? Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") : left + " s"; el.classList.toggle("low", left <= 10); }
+        if (left <= 0) { stopTick(); submitGuess(pending, true); }
+      };
+      upd(); tick = setInterval(upd, 250);
+    }
+  } else {
+    const r = st.guesses[st.i], tIcon = L.marker([p.lat, p.lng], {icon:starIcon()}).addTo(map);
+    if (r.lat != null) {
+      L.marker([r.lat, r.lng], {icon:pinIcon("guess")}).addTo(map);
+      L.polyline([[r.lat, r.lng], [p.lat, p.lng]], {color:"#c42032", weight:3, dashArray:"6 8"}).addTo(map);
+      map.fitBounds(L.latLngBounds([[r.lat, r.lng], [p.lat, p.lng]]).pad(0.35), {maxZoom:17, animate:false});
+    } else map.setView([p.lat, p.lng], 15, {animate:false});
+    if (p.label) tIcon.bindTooltip(esc(p.label), {permanent:true, direction:"top", offset:[0, -14]}).openTooltip();
+    const last = st.i === n - 1;
+    $("sheet").innerHTML = `
+      <div class="res"><span>${r.lat == null ? "Tiden tog slut" : `<b>${fmtDist(r.d)}</b> fel`}${p.label ? ` · ${esc(p.label)}` : ""}</span><span class="pts">${fmtPts(r.pts)} p</span></div>
+      <div class="meter"><i style="width:${(r.pts / MAX_PTS * 100).toFixed(1)}%"></i></div>
+      <p class="muted small" style="margin:-4px 0 10px">${comment(r)}</p>
+      <button class="btn block" id="next">${last ? "Se resultatet" : `Nästa plats (${st.i + 2}/${n})`}</button>`;
+    $("next").onclick = () => { if (last) st.phase = "done"; else { st.i++; st.phase = "guess"; } saveSt(); renderPlay(); };
+  }
+}
+function comment(r){
+  if (r.lat == null) return "Ingen gissning – 0 poäng den här gången.";
+  const k = r.pts / MAX_PTS;
+  return k >= .97 ? "Mitt i prick! Du kunde ha tagit bilden själv." : k >= .8 ? "Riktigt nära – du känner dig hemma här." : k >= .55 ? "Bra gissning, rätt kvarter i alla fall." : k >= .3 ? "Rätt håll, men en bit kvar att gå." : k >= .1 ? "Hmm, där var du nog inte senast." : "Oj. Den platsen får du besöka i jul.";
+}
+function submitGuess(pt, timeout){
+  stopTick();
+  const st = G.st, p = G.g.p[st.i];
+  if (!pt && !timeout) return;
+  if (st.guesses[st.i]) { st.phase = "result"; saveSt(); return renderPlay(); }
+  if (pt) { const d = dist(pt, p); st.guesses[st.i] = {lat:pt.lat, lng:pt.lng, d, pts:points(d, G.g.s)}; }
+  else st.guesses[st.i] = {lat:null, lng:null, d:null, pts:0};
+  st.phase = "result"; saveSt(); renderPlay();
+}
+function renderIntro(){
+  document.body.className = ""; clearMaps();
+  const {g, st} = G;
+  app.innerHTML = `
+  <div class="hero"><div class="flakes"></div><h1>${esc(g.n)}</h1><p>${g.p.length} platser${g.t ? ` · ${g.t < 120 ? g.t + " sekunder" : g.t / 60 + " minuter"} per plats` : ""} · upp till ${fmtPts(MAX_PTS * g.p.length)} poäng</p></div>
+  <div class="page">
+    <div class="card">
+      <label class="f">Ditt namn<input type="text" id="pname" maxlength="30" autocomplete="nickname" placeholder="Visas på din poängtavla" value="${esc(st.name)}"></label>
+      <ol class="steps">
+        <li>Titta på bilden som visas på storskärmen.</li>
+        <li>Tryck på kartan där du tror att den är tagen. Du kan flytta nålen innan du gissar.</li>
+        <li>Tryck <b>Gissa</b>. Ju närmare, desto fler poäng – max ${fmtPts(MAX_PTS)} per plats.</li>
+      </ol>
+      <button class="btn block" id="start" style="margin-top:12px">Starta</button>
+    </div>
+  </div>`;
+  $("pname").onkeydown = e => { if (e.key === "Enter") $("start").click(); };
+  $("start").onclick = () => { st.name = $("pname").value.trim(); st.phase = "guess"; st.i = 0; st.guesses = []; saveSt(); renderPlay(); };
+}
+function rank(k){
+  return k >= .9 ? "Infödd och stolt – du känner varje knut" : k >= .75 ? "Hemortsexpert" : k >= .55 ? "Stadig lokalkännare" : k >= .35 ? "Turist med karta" : k >= .15 ? "Nyinflyttad tomtenisse" : "Har du ens varit här?";
+}
+function renderEnd(){
+  document.body.className = ""; clearMaps();
+  const {g, st} = G, sum = total(), max = MAX_PTS * g.p.length;
+  app.innerHTML = `
+  <div class="hero"><div class="flakes"></div><p style="margin:0;font-weight:600">${st.name ? esc(st.name) : "Ditt resultat"}</p><div class="big" style="color:var(--cream)">${fmtPts(sum)}</div><p style="margin:0">av ${fmtPts(max)} poäng · ${rank(sum / max)}</p></div>
+  <div class="page">
+    <div class="card">
+      <h2>Platserna</h2>
+      <ul class="rounds">${g.p.map((p, i) => { const r = st.guesses[i] || {pts:0, d:null}; return `<li><span><b>${i + 1}.</b> ${esc(p.label || "Plats " + (i + 1))} <span class="muted small">${r.d == null ? "ingen gissning" : fmtDist(r.d) + " fel"}</span></span><b>${fmtPts(r.pts)}</b></li>`; }).join("")}</ul>
+    </div>
+    <div class="card"><h2>Kartan</h2><div id="emap"></div><p class="muted small" style="margin:8px 0 0">⭐ = rätt plats, röd nål = din gissning.</p></div>
+    <p class="muted small" style="text-align:center">Visa skärmen för spelledaren eller jämför med de andra.</p>
+    <button class="btn ghost block" id="again">Spela igen</button>
+  </div>`;
+  const map = makeMap($("emap"), {scrollWheelZoom:false});
+  const all = [];
+  g.p.forEach((p, i) => {
+    L.marker([p.lat, p.lng], {icon:starIcon()}).addTo(map).bindTooltip((i + 1) + (p.label ? ". " + esc(p.label) : ""));
+    all.push(p);
+    const r = st.guesses[i];
+    if (r && r.lat != null) { L.marker([r.lat, r.lng], {icon:pinIcon("guess", i + 1)}).addTo(map); L.polyline([[r.lat, r.lng], [p.lat, p.lng]], {color:"#c42032", weight:2, dashArray:"5 7"}).addTo(map); all.push(r); }
+  });
+  map.fitBounds(boundsOf(all).pad(0.15), {maxZoom:16, animate:false});
+  $("again").onclick = () => { if (confirm("Börja om från plats 1? Dina poäng nollställs.")) { G.st = {name:st.name, phase:"intro", i:0, guesses:[]}; saveSt(); renderPlay(); } };
+}
+
+// ---------- vägval
+function route(){
+  stopTick();
+  const h = location.hash.slice(1);
+  if (h.startsWith("s=")) startPlay(h.slice(2));
+  else if (h === "admin") renderAdmin();
+  else renderHome();
+  scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+if (!window.L) app.innerHTML = '<div class="page"><div class="card"><h2>Kartan kunde inte laddas</h2><p>Kontrollera internetanslutningen och ladda om sidan.</p></div></div>';
+else route();
+if (location.hostname === "localhost") window.__jg = {encodeGame, decodeGame, parseCoord, points, autoScale, dist};
+</script>
+</body>
+</html>
